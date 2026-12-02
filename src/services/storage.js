@@ -1,0 +1,4 @@
+import {inputErrors,defaults} from './planner.js';
+export const KEY='planrescue.v1';
+export function restore(storage,initial){try{const raw=storage.getItem(KEY);if(!raw)return {tasks:initial(),settings:defaults};const d=JSON.parse(raw);if(!Array.isArray(d.tasks))throw Error();const s=d.settings;const valid=s&&Number.isInteger(s.start)&&Number.isInteger(s.end)&&s.start>=360&&s.end<=1440&&s.start<s.end&&Array.isArray(s.breaks)&&s.breaks.every(b=>Number.isInteger(b.start)&&Number.isInteger(b.end)&&b.start>=360&&b.end<=1440&&b.start<b.end);return {tasks:d.tasks.filter(t=>t&&typeof t.id==='string'&&!inputErrors(t).length&&t.startMinute!==null&&t.startMinute+t.durationMinutes<=1440),settings:valid?s:defaults}}catch{return {tasks:initial(),settings:defaults}}}
+export function persist(storage,data){try{storage.setItem(KEY,JSON.stringify(data));return true}catch{return false}}
