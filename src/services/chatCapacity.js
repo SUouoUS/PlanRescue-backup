@@ -6,7 +6,8 @@ import { clock, duration, minute } from '../utils/time.js';
 export function dayCapacity(date, drafts, context) {
   if (!context || context.incomplete || !Array.isArray(context.workingHours) ||
       !(date === context.today || (date >= context.selectedDate && date <= context.through))) return null;
-  const [open, close] = context.workingHours.map(minute);
+  const [open, regularClose] = context.workingHours.map(minute);
+  const close=Math.min(regularClose,minute(context.endByDate?.[date]) ?? regularClose);
   const day = drafts.filter(d => d.date === date);
   const blocked = [
     ...(context.breaksByDate?.[date] ?? context.breaks).map(pair => pair.map(minute)),
@@ -80,7 +81,9 @@ function continuousTimeIssue(capacity, drafts) {
     const limit = draft.deadline && draft.deadline.slice(0,10) <= draft.date ? '마감 전' : '그날';
     const room = longest ? limit + ' 가장 긴 빈 시간은 ' + duration(longest) + '이에요.'
       : limit + ' 배정할 수 있는 시간이 없어요.';
-    return '‘' + draft.title + '’에는 연속 ' + duration(draft.duration) + '이 필요해요. ' + room;
+    const free=capacity.gaps.reduce((sum,[a,b])=>sum+Math.max(0,Math.min(cutoff,minute(b))-minute(a)),0);
+    return '‘' + draft.title + '’에는 연속 ' + duration(draft.duration) + '이 필요해요. ' + room +
+      (draft.deadline && free<draft.duration ? ' 총 '+free+'분이 비어 있어 '+(draft.duration-free)+'분 부족해요.' : '');
   }
   return '';
 }

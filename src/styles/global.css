@@ -113,3 +113,5 @@ h1{font-size:42px;font-weight:400;text-shadow:.4px .4px 0 #bcaa9b}
 @media(max-width:650px) {
   .habit-calendar { position: relative; top: auto; width: 100%; }
 }
+.day-track .before-plan { right: calc(50% + 2px); }
+.day-track .after-plan { left: calc(50% + 2px); padding-block: 1px; }

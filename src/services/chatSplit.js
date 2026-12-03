@@ -1,5 +1,5 @@
 import { dayBreaks } from './moveBlock.js';
-import { validate } from './planner.js';
+import { validate, dayEnd } from './planner.js';
 import { dateKey, duration, minute, shiftDate } from '../utils/time.js';
 
 function reservations(drafts) {
@@ -27,7 +27,7 @@ export function previewSplit(source, tasks, settings, drafts, dailyLimit = 120, 
     const date = shiftDate(first,i);
     const deadlineDay = source.deadline?.slice(0,10);
     if (deadlineDay && date > deadlineDay) break;
-    const end = Math.min(settings.end, date === deadlineDay ? minute(source.deadline.slice(11)) : 1440);
+    const end = Math.min(dayEnd(settings,date), date === deadlineDay ? minute(source.deadline.slice(11)) : 1440);
     let cursor = Math.max(settings.start, date === today ? earliestToday(now) : 0,
       date === source.date && source.start ? minute(source.start) : 0);
     const blocked = [...dayBreaks(settings,date), ...occupied.filter(t=>t.scheduledDate===date)

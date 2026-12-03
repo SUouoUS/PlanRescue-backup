@@ -82,6 +82,17 @@ export const chatTool = {
     type: 'object', required: ['reply', 'changes'],
     properties: {
       reply: { type: 'string' },
+      action: {type:'object',required:['kind','date'],properties:{
+        kind:{type:'string',enum:['remaining','free','edit','delete','extend','shift','delay','travel','dayCutoff','progress','reviseDay','chooseDay','rejectSlot']},
+        cutoff:{type:'string',description:'사용자가 말한 종료 시각. 오전·오후가 모호하면 원문 유지'}, noMorning:{type:'boolean'}, noSplit:{type:'boolean'}, choice:{type:'integer',minimum:1,maximum:2},
+        date:{type:'string',format:'date',description:'원본 일정 또는 조회 날짜'},
+        id:{type:'string',description:'context.tasks에서 식별한 기존 일정 ID'},
+        title:{type:'string',description:'원본 제목 또는 이동 경로'},at:{type:'string',description:'원래 시작 HH:mm'},
+        start:{type:'string',description:'이동 경로의 출발 HH:mm'},minutes:{type:'integer',minimum:1,maximum:1080},
+        patch:{type:'object',additionalProperties:false,properties:{title:{type:'string'},start:{type:'string'},scheduledDate:{type:'string',format:'date'},
+          durationMinutes:{type:'integer',minimum:1,maximum:1080},fixed:{type:'boolean'},status:{enum:['scheduled','confirmed','completed']},
+          priority:{enum:['normal','high','low']},description:{type:'string'},deadlineAt:{type:['string','null']}}}
+      }},
       split: {type:'object',additionalProperties:false,required:['draftId'],
         description:'기존 미적용 초안 한 건을 사용자가 여러 날이나 빈 시간에 나눠 달라고 요청한 경우',
         properties:{draftId:{type:'string'},dailyLimit:{type:'integer',minimum:1,maximum:1080,description:'사용자가 명시한 하루 최대 분 수'}}},

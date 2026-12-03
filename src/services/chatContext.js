@@ -15,6 +15,7 @@ export function plannerContext(selectedDate, today, tasks, settings, storage) {
   } catch { /* The timetable is available even without journal storage. */ }
   return {
     selectedDate, through, today, goal,
+    endByDate: Object.fromEntries(Object.entries(settings.endByDate || {}).filter(([day])=>inScope(day)).map(([day,end])=>[day,clock(end)])),
     workingHours: [clock(settings.start), clock(settings.end)],
     breaks: settings.breaks.map(b => [clock(b.start), clock(b.end)]),
     breaksByDate: Object.fromEntries(Object.keys(settings.breaksByDate || {}).filter(inScope)
@@ -22,7 +23,7 @@ export function plannerContext(selectedDate, today, tasks, settings, storage) {
     tasks: relevant.slice(0, 50).map(t => ({
       id: t.id, title: t.title.slice(0, 100), date: t.scheduledDate, start: clock(t.startMinute),
       end: clock(t.startMinute + t.durationMinutes), fixed: t.fixed, status: t.status,
-      priority: t.priority, deadline: t.deadlineAt
+      remainingMinutes: t.remainingMinutes, groupId: t.groupId, priority: t.priority, deadline: t.deadlineAt
     })),
     journal: journal.slice(0, 20).map(e => ({ title: e.title.slice(0, 100), start: e.start, end: e.end })),
     incomplete: relevant.length > 50 || journal.length > 20

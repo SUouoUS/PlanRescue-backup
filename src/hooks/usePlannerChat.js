@@ -1,3 +1,5 @@
+import useDayPlan from './useDayPlan';
+import useScheduleAgent from './useScheduleAgent';
 import { previewSplit } from '../services/chatSplit.js';
 import { previewMove, validMove } from '../services/chatMove.js';
 import { useEffect, useState } from 'react';
@@ -25,8 +27,9 @@ function restoreChat(tasks) {
   } catch { return empty; }
 }
 
-export default function usePlannerChat(date, tasks, settings, clearScheduleDay, greeting, applyMove, applySplit) {
+export default function usePlannerChat(date, tasks, settings, clearScheduleDay, greeting, applyMove, applySplit, commit, transact) {
   const [chat, setChat] = useState(() => restoreChat(tasks));
+  const [resetDay, setResetDay] = useState(null);
   const [pending, setPending] = useState(null);
   const [error, setError] = useState('');
   const [storageError, setStorageError] = useState('');
@@ -39,6 +42,8 @@ export default function usePlannerChat(date, tasks, settings, clearScheduleDay, 
     }
   }, [chat]);
 
+  const dayPlan=useDayPlan(tasks,settings,transact);
+  const agent=useScheduleAgent(date,tasks,settings,commit,chat.drafts,id=>setChat(c=>({...c,drafts:c.drafts.filter(d=>d.id!==id)})));
   function startSplit(draft) {
     if (pending) return;
     const review=previewSplit(draft,tasks,settings,chat.drafts);
@@ -73,23 +78,38 @@ export default function usePlannerChat(date, tasks, settings, clearScheduleDay, 
     if (!input || pending) return;
     const history = [...chat.messages, { role: 'user', content: input }];
     setError('');
-    if ((chat.move || chat.split) && /^(?:적용|승인|확정|취소)(?:해\s*(?:줘|주세요))?[.!]?$/.test(input)) {
-      const finish=chat.split ? finishSplit : finishMove;
-      finish(!input.startsWith('취소'), input);
+    if(isTodayReset(input)){
+      const day=dateKey();setResetDay(day);agent.cancel();dayPlan.clear();
+      setChat(c=>({...c,move:null,split:null,text:'',messages:[...history,{role:'assistant',
+        content:'오늘 등록 일정 '+tasks.filter(t=>t.scheduledDate===day).length+'건과 오늘 초안을 비울까요? 적용 또는 취소라고 답해 주세요.'}]}));
       return;
     }
-    if (isTodayReset(input)) {
-      const today = dateKey();
-      const saved = clearScheduleDay(today);
-      const reply = saved ? '오늘 일정과 오늘 날짜의 초안을 비웠어요.' : '오늘 일정과 초안을 화면에서 비웠지만 기기에 저장하지 못했어요.';
-      setChat(current => ({ text: '', messages: [...history, { role: 'assistant', content: reply }],
-        drafts: current.drafts.filter(d => d.date !== today) }));
+    if(resetDay && /^(?:적용|승인|확정|취소|괜찮아(?:요)?)(?:해\s*(?:줘|주세요))?[.!]?$/.test(input)){
+      const accepted=!/^(취소|괜찮아)/.test(input);
+      const saved=accepted && clearScheduleDay(resetDay);
+      setChat(c=>({...c,text:'',drafts:saved?c.drafts.filter(d=>d.date!==resetDay):c.drafts,
+        messages:[...history,{role:'assistant',content:!accepted?'초기화를 취소했어요.':saved?'오늘 일정을 비웠어요.':'기기에 저장하지 못했어요.'}]}));
+      setResetDay(null);return;
+    }
+    setResetDay(null);
+    if ((chat.move || chat.split) && /^(?:적용|승인|확정|취소|괜찮아(?:요)?)(?:해\s*(?:줘|주세요))?[.!]?$/.test(input)) {
+      const finish=chat.split ? finishSplit : finishMove;
+      finish(!/^(취소|괜찮아)/.test(input), input);
+      return;
+    }
+    const dayAction=dayPlan.local(input);
+    if(dayAction)agent.cancel();
+    const local=dayAction || agent.local(input);
+    if(local){
+      setChat(c=>({...c,move:null,split:null,text:'',messages:[...history,{role:'assistant',content:local.reply}],
+        drafts:local.changes?updateDrafts(c.drafts,local.changes):c.drafts}));
       return;
     }
     setPending(history);
     try {
       const today = dateKey();
       const context = plannerContext(date, today, tasks, settings, localStorage);
+      if(dayPlan.review)context.dayPlan={cutoff:clock(dayPlan.review.request.cutoff),options:dayPlan.review.plan.options.length,noMorning:dayPlan.review.request.noMorning,noSplit:dayPlan.review.request.noSplit};
       if (chat.split) context.pendingSplit = {draftId:chat.split.source.id,dailyLimit:chat.split.dailyLimit,parts:chat.split.parts};
       if (chat.move) context.pendingMove = { taskId:chat.move.origin.id, date:chat.move.date, start:clock(chat.move.start) };
       if (greeting) context.greeting = [greeting.message, ...greeting.missions];
@@ -99,11 +119,19 @@ export default function usePlannerChat(date, tasks, settings, clearScheduleDay, 
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || '메시지를 보내지 못했어요.');
+      let actionResult=data.action ? dayPlan.run(data.action) || agent.run(data.action) : null;
       const nextDrafts = reconcileDrafts(updateDrafts(chat.drafts, data.changes), tasks);
-      const review = data.split
+      let review = data.split
         ? previewSplit(nextDrafts.find(d=>d.id===data.split.draftId),tasks,settings,nextDrafts,data.split.dailyLimit)
         : data.move ? previewMove(data.move,tasks,settings,nextDrafts) : null;
-      const messages = [...history, { role: 'assistant', content: review?.reply || data.reply }];
+      if(data.move && validMove(data.move,tasks)){
+        const t=tasks.find(t=>t.id===data.move.taskId);
+        if(t.fixed || t.status==='completed' || !review?.move || review.move.start!==Number(data.move.start.slice(0,2))*60+Number(data.move.start.slice(3))){
+          actionResult=agent.run({kind:'edit',date:t.scheduledDate,id:t.id,patch:{scheduledDate:data.move.date,start:data.move.start}});
+          review=null;
+        }
+      }
+      const messages = [...history, { role: 'assistant', content: actionResult?.reply || review?.reply || data.reply }];
       setChat(current=>({ messages, move:review?.move || null, split:review?.split || null,
         drafts:current.drafts === chat.drafts ? nextDrafts : reconcileDrafts(updateDrafts(current.drafts,data.changes),tasks), text:'' }));
     } catch (err) {
@@ -115,7 +143,7 @@ export default function usePlannerChat(date, tasks, settings, clearScheduleDay, 
   }
 
   return {
-    messages: pending || chat.messages, drafts: chat.drafts, text: pending ? '' : chat.text,
+    dayPlan, agent, messages: pending || chat.messages, drafts: chat.drafts, text: pending ? '' : chat.text,
     split:chat.split, startSplit, finishSplit, move: chat.move, finishMove, busy: Boolean(pending), error: error || storageError, send,
     setText: text => setChat(current => ({ ...current, text })),
     clearDayDrafts: day => setChat(current => ({ ...current, split:current.split?.parts.some(p=>p.date===day) || current.split?.source.date===day ? null : current.split, move:current.move?.origin.scheduledDate === day || current.move?.date === day ? null : current.move, drafts: current.drafts.filter(d => d.date !== day) })),

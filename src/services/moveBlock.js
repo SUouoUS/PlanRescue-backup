@@ -1,4 +1,4 @@
-import { validate } from './planner.js';
+import { validate, dayEnd } from './planner.js';
 
 export function dayBreaks(settings, date) {
   const list = settings.breaksByDate?.[date];
@@ -20,7 +20,7 @@ export function moveBlock(data, date, block, start) {
   const original = breaks[block.index];
   if (!original) return { error: '이동할 휴식을 찾을 수 없어요.' };
   const end = start + original.end - original.start;
-  if (!Number.isInteger(start) || start < settings.start || end > settings.end)
+  if (!Number.isInteger(start) || start < settings.start || end > dayEnd(settings,date))
     return { error: '휴식은 작업 가능 시간 안으로 옮겨 주세요.' };
   if (breaks.some((b,i) => i !== block.index && start < b.end && b.start < end) ||
       tasks.some(t => t.scheduledDate === date && start < t.startMinute + t.durationMinutes && t.startMinute < end))
