@@ -201,9 +201,9 @@ export function undoDayPlan(data) {
   return {data:{...data,tasks,settings}};
 }
 
-export function recordRemaining(data,before,minutes){
+export function recordRemaining(data,before,minutes,note){
   if(!Number.isInteger(minutes)||minutes<1||minutes>1080) return {error:'남은 시간을 1~1080분으로 입력해 주세요.'};
   if(!before || before.status==='completed' || !equal(data.tasks.find(t=>t.id===before.id),before))
     return {error:'일정이 달라졌어요. 남은 시간을 다시 확인해 주세요.'};
-  return {data:{...data,tasks:data.tasks.map(t=>t.id===before.id?{...t,remainingMinutes:minutes}:t)}};
+  return {data:{...data,tasks:data.tasks.map(t=>t.id===before.id?{...t,remainingMinutes:minutes,...(note===undefined?{}:{nextAction:String(note).trim().slice(0,200)})}:t)}};
 }

@@ -1,3 +1,4 @@
+import { travelPlaces } from '../services/travelPlaces.js';
 import {useEffect,useState} from 'react';
 import {answerQuery,candidates,editedTask,interpret,requestDate,spokenTime} from '../services/agentIntent.js';
 import {dayIssues,endOf,planChange} from '../services/replan.js';
@@ -62,10 +63,34 @@ export default function useScheduleAgent(date,tasks,settings,commit,drafts,remov
     const err=commit([{before:t,after:changed}],true);
     setRequest(null);tell(err||'30분 연장했어요.');return err;
   }
+  function travelDraft(action,amount,description){
+        const draft={title:action.title,date:action.date,duration:amount,description:description};
+        if(action.start)draft.start=action.start;
+        const next=action.start && tasks.filter(t=>t.scheduledDate===action.date && t.startMinute>=minute(action.start)).sort((a,b)=>a.startMinute-b.startMinute)[0];
+        const late=next && minute(action.start)+amount-next.startMinute;
+        return {reply:late>0?next.title+' 시작보다 '+late+'분 늦게 도착해요.':'예상 '+amount+'분으로 이동 초안을 준비했어요.',changes:[draft]};
+  }
+  async function estimateTravel(action, places) {
+    try {
+      const response = await fetch('/api/route?' + new URLSearchParams(places));
+      const route = await response.json();
+      if (!response.ok) throw Error(route.error || '경로를 찾지 못했어요.');
+      const summary = '네이버 지도 자동차 경로 · ' + route.origin + ' → ' + route.destination +
+        ' · ' + (route.distanceMeters/1000).toFixed(1) + ' km · 조회 시점 예상 ' + route.durationMinutes + '분';
+      const result = travelDraft(action, route.durationMinutes, summary);
+      ask(null);
+      return {...result, reply:summary + '. ' + result.reply};
+    } catch (error) {
+      ask(action);
+      return {reply:error.message + ' 이동에 몇 분 정도 잡을까요?'};
+    }
+  }
   function run(a,target){
     if(!a || typeof a.date!=='string' || !/^\d{4}-\d{2}-\d{2}$/.test(a.date))return {reply:'요청 날짜를 확인해 주세요.'};
     if(['remaining','free'].includes(a.kind))return {reply:answerQuery(a,tasks,settings)};
     if(a.kind==='travel'){
+      const places = travelPlaces(a.title || '');
+      if (places) return estimateTravel(a,places);
       ask(a);return {reply:'이동에 몇 분 정도 잡을까요?'};
     }
     if(!['extend','shift','delay','edit','delete'].includes(a.kind))return {reply:'일정 요청을 이해하지 못했어요.'};
@@ -106,11 +131,7 @@ export default function useScheduleAgent(date,tasks,settings,commit,drafts,remov
       if(m){const amount=Number(m[1])*(m[2]==='시간'?60:1);
         if(amount<1||amount>1080)return {reply:'1~1080분 사이로 알려주세요.'};
         ask(null);
-        const draft={title:question.title,date:question.date,duration:amount,description:'직접 입력한 이동 예상시간'};
-        if(question.start)draft.start=question.start;
-        const next=question.start && tasks.filter(t=>t.scheduledDate===question.date && t.startMinute>=minute(question.start)).sort((a,b)=>a.startMinute-b.startMinute)[0];
-        const late=next && minute(question.start)+amount-next.startMinute;
-        return {reply:late>0?next.title+' 시작보다 '+late+'분 늦게 도착해요.':'예상 '+amount+'분으로 이동 초안을 준비했어요.',changes:[draft]};
+        return travelDraft(question,amount,'직접 입력한 이동 예상시간');
       }
     }
     if(question?.kind==='choose'||question?.kind==='after'){

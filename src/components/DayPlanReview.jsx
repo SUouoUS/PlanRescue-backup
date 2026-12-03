@@ -6,8 +6,9 @@ export function RemainingForm({task,onSave}) {
   const [error,setError]=React.useState('');
   return <form className="proposal-summary" onSubmit={event=>{
     event.preventDefault();
-    setError(onSave(task,Number(new FormData(event.currentTarget).get('remaining'))) || '');
+    setError(onSave(task,Number(new FormData(event.currentTarget).get('remaining')),new FormData(event.currentTarget).get('note')) || '');
   }}><label>남은 작업량 (분)<input name="remaining" type="number" min="1" max="1080" required defaultValue={task.remainingMinutes ?? ''}/></label>
+    <label>다음에 할 일 (선택)<input name="note" maxLength={200} defaultValue={task.nextAction || ''}/></label>
     <button className="secondary">남은 시간 기록</button>{error&&<small role="alert">{error}</small>}</form>;
 }
 

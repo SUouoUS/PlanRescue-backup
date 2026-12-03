@@ -14,7 +14,7 @@ export function spokenTime(text){
 }
 export function interpret(text,date){
   const when=spokenTime(text);
-  if(/에서.+(?:까지|으로|로)\s*(?:이동|가야|갈래|가기)/.test(text))return {kind:'travel',date,title:text,start:when};
+  if(/에서.+(?:까지|으로|로)\s*(?:이동|가야|갈래|가기|얼마나)/.test(text))return {kind:'travel',date,title:text,start:when};
   if(!/삭제|옮겨|완료해|추가해/.test(text) && /뭐.*남|남은.*(?:일|일정)|일정.*보여/.test(text))return {kind:'remaining',date};
   if(/비는|빈\s*시간|언제.*비어/.test(text)){
     const amount=text.match(/(\d+|한|두)\s*(시간|분)/);

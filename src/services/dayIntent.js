@@ -39,7 +39,7 @@ export function dayIntent(text,active=false) {
   if(!/내일|어제/.test(text) && /나가야|까지\s*만|까지만|퇴근|종료\s*시각/.test(text) && /시|:\d{2}/.test(text))
     return {kind:'dayCutoff',cutoff:text};
   if(/남았|남음|남아/.test(text) && !/뭐|언제|얼마나|몇\s*분|뭔|무슨/.test(text))
-    return {kind:'progress',title:text,minutes:text.match(/(\d+)\s*분/)?.[1]};
+    return {kind:'progress',title:text.split(/다음(?:엔|에는|에|은| 행동)/)[0],note:text.match(/다음(?:엔|에는|에|은| 행동)[:：]?\s*(.+?)(?:[.,]|\s+\d+\s*분|$)/)?.[1]?.trim(),minutes:text.match(/(\d+)\s*분/)?.[1]};
   if(!active) return null;
   const noMorning=/내일\s*(?:오전|아침).*(?:바[빠쁘]|안\s*돼|안\s*되|피해|비워)/.test(text);
   const noSplit=/한\s*번에|통째로|나누기\s*싫|나누지|나누고\s*싶지|쪼개지/.test(text);

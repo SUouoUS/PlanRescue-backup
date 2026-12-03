@@ -115,3 +115,8 @@ h1{font-size:42px;font-weight:400;text-shadow:.4px .4px 0 #bcaa9b}
 }
 .day-track .before-plan { right: calc(50% + 2px); }
 .day-track .after-plan { left: calc(50% + 2px); padding-block: 1px; }
+.chat-viewport{position:relative;min-width:0;min-height:0}
+.chat-viewport .chat-messages{box-sizing:border-box;height:clamp(240px,45vh,420px);min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+.chat-messages>.chat-bubble{flex:none;white-space:pre-line;overflow-wrap:anywhere}
+.chat-unread{position:absolute;bottom:.5rem;right:1rem;font-size:.875rem}
+.checklist{margin:1rem 0}.step-row{display:flex;align-items:center;gap:.5rem;margin:.4rem 0}.step-row input:not([type=checkbox]){flex:1;min-width:0}.step-row input[type=checkbox]{width:auto}.step-row button{flex:none}

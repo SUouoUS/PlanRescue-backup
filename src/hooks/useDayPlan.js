@@ -59,10 +59,10 @@ export default function useDayPlan(tasks,settings,transact) {
     if(result.error){setMessage(result.error);return}
     setReview(withoutRest.review);select(withoutRest.selected);setWithoutRest(null);setMessage('');
   }
-  function progress(task,minutes) {
+  function progress(task,minutes,note) {
     let nextPlan;
     const result=transact(data=>{
-      const change=recordRemaining(data,task,Number(minutes));
+      const change=recordRemaining(data,task,Number(minutes),note);
       if(change.data && review) nextPlan=buildDayPlan(change.data,review.request);
       return change;
     });
@@ -79,7 +79,11 @@ export default function useDayPlan(tasks,settings,transact) {
     if(!matching.length) return reply('조건에 맞는 진행 중인 일정을 찾을 수 없어요.');
     const minutes=a.minutes==null?null:Number(a.minutes);
     if(minutes!==null && (!Number.isInteger(minutes)||minutes<1||minutes>1080)) return reply('남은 시간을 1~1080분으로 알려 주세요.');
-    setPending({kind:'progress',tasks:matching,minutes});setMessage('');
+    if (matching.length===1 && minutes && a.note) {
+      const error=progress(matching[0],minutes,a.note);
+      return reply(error || matching[0].title+' · '+minutes+'분 남음 · 다음 행동: '+a.note);
+    }
+    setPending({kind:'progress',tasks:matching,minutes,note:a.note});setMessage('');
     if(matching.length!==1) return reply(matching.map((t,i)=>(i+1)+'. '+clock(t.startMinute)+' '+t.title).join(' / ')+' 중 어떤 일정인가요?');
     if(!minutes) return reply(matching[0].title+'은 몇 분 정도 남았나요?');
     return reply(matching[0].title+'에 '+minutes+'분 남음으로 기록할까요?');
@@ -166,15 +170,15 @@ export default function useDayPlan(tasks,settings,transact) {
       const candidates=pending.tasks;
       const match=text.match(/(\d+)\s*분/);
       if(candidates.length===1 && pending.minutes && /^(?:네|응|승인|적용|기록)/.test(text)){
-        const error=progress(candidates[0],pending.minutes);return reply(error || '남은 작업량을 기록했어요.');
+        const error=progress(candidates[0],pending.minutes,pending.note);return reply(error || '남은 작업량을 기록했어요.');
       }
       const index=text.match(/^(\d+)(?:번|번째)?$/);
       const found=index?[candidates[Number(index[1])-1]].filter(Boolean):matchingJobs(text,candidates);
       if(found.length===1 && (match || index || candidates.length>1))
-        return progressQuestion({id:found[0].id,date:found[0].scheduledDate,minutes:match?.[1] || pending.minutes});
+        return progressQuestion({id:found[0].id,date:found[0].scheduledDate,note:pending.note,minutes:match?.[1] || pending.minutes});
     }
     return run(dayIntent(text,Boolean(review)));
   }
   return {review,selected,select,option,rest,skipRest,answerRest,approve,undo,clear,progress,local,run,pending,message,
-    canUndo:Boolean(settings.dayPlanUndo),confirmProgress:()=>progress(pending.tasks[0],pending.minutes)};
+    canUndo:Boolean(settings.dayPlanUndo),confirmProgress:()=>progress(pending.tasks[0],pending.minutes,pending.note)};
 }

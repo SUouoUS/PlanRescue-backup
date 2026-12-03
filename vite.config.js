@@ -1,3 +1,4 @@
+import { naverDrivingRoute } from './server/naverDrivingRoute.js';
 import { defineConfig, loadEnv } from 'vite';
 
 import { checkedChatReply, dayCapacity } from './src/services/chatCapacity.js';
@@ -7,7 +8,24 @@ import { chatTool, validChanges } from './src/services/chatDrafts.js';
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'ANTHROPIC_');
   const key = process.env.ANTHROPIC_API_KEY || env.ANTHROPIC_API_KEY;
+  const mapsEnv = loadEnv(mode, process.cwd(), 'NAVER_');
   function installChat(server) {
+      server.middlewares.use('/api/route', async (req, res) => {
+        const send = (status, body) => {
+          res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control':'no-store' });
+          res.end(JSON.stringify(body));
+        };
+        if (req.method !== 'GET') return send(405, {error:'GET 요청이 필요해요.'});
+        if (!['127.0.0.1','::1','::ffff:127.0.0.1'].includes(req.socket.remoteAddress) ||
+            (req.headers.origin && req.headers.origin !== 'http://' + req.headers.host))
+          return send(403, {error:'이 컴퓨터에서만 사용할 수 있어요.'});
+        const query = new URL(req.url, 'http://localhost').searchParams;
+        const origin = query.get('origin')?.trim(), destination = query.get('destination')?.trim();
+        if (!origin || !destination || origin.length > 100 || destination.length > 100)
+          return send(400, {error:'출발지와 도착지를 확인해 주세요.'});
+        try { send(200, await naverDrivingRoute(origin, destination, mapsEnv)); }
+        catch (error) { send(503, {error:error.message}); }
+      });
       server.middlewares.use('/api/chat', async (req, res) => {
         const send = (status, data) => {
           res.writeHead(status, { 'Content-Type': 'application/json' });
@@ -27,7 +45,22 @@ export default defineConfig(({ mode }) => {
             if (size > 64000) return send(413, { error: '메시지가 너무 길어요.' });
             chunks.push(chunk);
           }
-          const { messages, drafts = [], today, context = null } = JSON.parse(Buffer.concat(chunks).toString());
+          const payload=JSON.parse(Buffer.concat(chunks).toString());
+          if(payload.checklistRequest){
+            const info=payload.checklistRequest;
+            if(typeof info.title!=='string' || !info.title.trim())return send(400,{error:'작업 제목이 필요해요.'});
+            const response=await fetch('https://api.anthropic.com/v1/messages',{
+              method:'POST',headers:{'Content-Type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01'},signal:AbortSignal.timeout(45000),
+              body:JSON.stringify({model:env.ANTHROPIC_MODEL || 'claude-haiku-4-5',max_tokens:500,
+                system:'작업에 딸린 체크 항목만 제안한다. 기존 단계, 완료한 일, 관련 대화와 제출물을 참고한다. 명시한 항목은 그대로, 그 외에는 남은 행동 2~3개만 짧은 한국어로 쓴다. 이미 아는 사실은 묻지 않는다. 정보가 부족하고 답을 아직 주지 않았으면 question에 질문 하나만 담는다.',
+                tools:[{name:'steps',description:'남은 단계 또는 질문',input_schema:{type:'object',properties:{steps:{type:'array',items:{type:'string'},maxItems:3},question:{type:'string'}},required:['steps']}}],
+                tool_choice:{type:'tool',name:'steps'},messages:[{role:'user',content:JSON.stringify(info)}]})});
+            if(!response.ok)return send(502,{error:'단계 제안을 받지 못했어요.'});
+            const result=(await response.json()).content?.find(b=>b.type==='tool_use' && b.name==='steps')?.input;
+            if(!Array.isArray(result?.steps) || !result.steps.every(v=>typeof v==='string'))return send(502,{error:'단계 형식을 확인하지 못했어요.'});
+            return send(200,{steps:result.steps.slice(0,3).map(v=>v.trim().slice(0,160)),question:typeof result.question==='string'?result.question:undefined});
+          }
+          const { messages, drafts = [], today, context = null } = payload;
           if (!Array.isArray(messages) || !messages.length || !messages.every(m =>
             m && ['user','assistant'].includes(m.role) && typeof m.content === 'string'))
             return send(400, { error: '메시지를 확인해 주세요.' });
