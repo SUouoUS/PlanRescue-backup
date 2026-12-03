@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="810" viewBox="0 0 1440 810" role="img" aria-labelledby="title desc">
+<title id="title">PlanRescue 시스템 구성도</title>
+<desc id="desc">React 화면과 브라우저의 일정 계산 및 저장소, Vite 서버의 채팅·경로 API, 외부 Claude 및 네이버 API의 관계.</desc>
+<defs>
+  <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" fill="none" stroke="#455b50" stroke-width="1.6"/></marker>
+  <style>
+    text { font-family:'Malgun Gothic','Apple SD Gothic Neo',sans-serif; fill:#20362c }
+    .title {font-size:38px;font-weight:700} .section {font-size:24px;font-weight:700}
+    .name {font-size:22px;font-weight:700} .body {font-size:18px} .caption {font-size:16px;fill:#43584d}
+    .group {fill:#fff;stroke:#9eada1;stroke-width:1.5;stroke-dasharray:3 6}
+    .module {fill:#e8f1f7;stroke:#869caa;stroke-width:1.5}
+    .api {fill:#eaf2e5;stroke:#879d7c;stroke-width:1.5}
+    .store {fill:#f2eee6;stroke:#a19886;stroke-width:1.5}
+    .edge {fill:none;stroke:#455b50;stroke-width:2;marker-end:url(#arrow)}
+    .both {marker-start:url(#arrow)}
+  </style>
+</defs>
+<rect width="1440" height="810" fill="#fffdf8"/>
+<text class="title" x="48" y="66">PlanRescue 시스템 구성도</text>
+<rect x="42" y="110" width="1000" height="650" rx="18" fill="#fcfbf6" stroke="#66786b" stroke-width="2" stroke-dasharray="10 7"/>
+<text class="section" x="68" y="152">PlanRescue</text>
+<rect class="group" x="68" y="180" width="460" height="550" rx="14"/>
+<text class="section" x="91" y="221">사용자 브라우저</text>
+<rect class="group" x="653" y="180" width="365" height="550" rx="14"/>
+<text class="section" x="677" y="221">Vite 서버</text>
+<text class="caption" x="677" y="249">개발 서버 · 빌드 미리보기 미들웨어</text>
+<text class="section" x="1105" y="221">외부 서비스</text>
+<g text-anchor="middle">
+  <rect class="module" x="94" y="246" width="408" height="79" rx="8"/>
+  <text class="name" x="298" y="279">React 플래너</text>
+  <text class="body" x="298" y="307">월·주·일 시간표 · 일정 도우미 · 변경안 검토</text>
+  <path class="edge both" d="M298 327V385"/>
+  <text class="caption" text-anchor="start" x="311" y="362">입력·승인 / 응답·미리보기</text>
+  <rect class="module" x="94" y="388" width="408" height="128" rx="8"/>
+  <text class="name" x="298" y="424">일정·대화 처리</text>
+  <text class="body" x="298" y="455">빈 시간·마감 계산, 재계획·분할·추천</text>
+  <text class="body" x="298" y="485">채팅 문맥 관리, 변경안 검증·적용</text>
+  <path class="edge both" d="M298 518V572"/>
+  <text class="caption" text-anchor="start" x="312" y="550">저장 / 복원</text>
+  <path class="store" d="M105 594a193 17 0 0 1 386 0v75a193 17 0 0 1-386 0z"/>
+  <ellipse class="store" cx="298" cy="594" rx="193" ry="17"/>
+  <text class="body" x="298" y="636">localStorage · 일정, 설정, 대화, 초안</text>
+  <text class="body" x="298" y="663">sessionStorage · 탭의 대화와 초안</text>
+  <rect class="module" x="677" y="330" width="316" height="85" rx="8"/>
+  <text class="name" x="835" y="366">POST /api/chat</text>
+  <text class="body" x="835" y="395">대화·체크리스트 요청 처리</text>
+  <rect class="module" x="677" y="473" width="316" height="100" rx="8"/>
+  <text class="name" x="835" y="512">GET /api/route</text>
+  <text class="body" x="835" y="543">장소 좌표 조회 후 자동차 경로 요청</text>
+  <rect class="api" x="1105" y="330" width="287" height="85" rx="8"/>
+  <text class="name" x="1248" y="366">Claude Messages API</text>
+  <text class="body" x="1248" y="395">자연어 해석 · 응답 생성</text>
+  <rect class="api" x="1105" y="460" width="287" height="85" rx="8"/>
+  <text class="name" x="1248" y="495">네이버 지역 검색 API</text>
+  <text class="body" x="1248" y="525">출발지·도착지 이름 → 좌표</text>
+  <rect class="api" x="1105" y="587" width="287" height="85" rx="8"/>
+  <text class="name" x="1248" y="622">네이버 Directions 5</text>
+  <text class="body" x="1248" y="652">두 좌표 → 거리·예상 소요시간</text>
+</g>
+<path class="edge both" d="M504 415H574V373H674"/>
+<path class="edge both" d="M504 484H574V523H674"/>
+<path class="edge both" d="M995 373H1102"/>
+<path class="edge both" d="M995 501H1102"/>
+<path class="edge both" d="M995 547H1067V629H1102"/>
+<text class="caption" x="48" y="793">외부 서비스 호출에는 서버에 설정한 API 키를 사용합니다. 시간표 계산과 변경안 적용은 사용자 브라우저에서 처리합니다.</text>
+</svg>

@@ -96,7 +96,11 @@ PlanRescue는 **계획이 틀어졌을 때 남은 하루를 다시 짜 주는 �
 | 일을 일부 끝냈거나 쉬고 싶을 때 | 남은 분량만 다시 배치합니다. 연속 작업에는 휴식을 제안하고 사용자의 선택을 기억합니다. |
 | 장소 사이를 이동할 때 | 네이버 지도 연동 시 자동차 경로의 거리와 예상 소요시간을 이동 일정에 채웁니다. |
 
-## 구현 방식
+## 시스템 구성도
+
+[![브라우저의 일정 계산·저장, Vite 서버와 Claude·네이버 API의 연결](./docs/architecture/planrescue-system.svg)](./docs/architecture/planrescue-system.svg)
+
+[발표용 PNG 다운로드](./docs/architecture/planrescue-system.png)
 
 **Claude**가 자연어 대화를 지원하고, **앱의 일정 계산 로직**이 고정 일정·휴식·마감을 확인해 실제로 비어 있는 구간을 찾습니다. 화면은 React와 Vite로 구현했으며, 일정과 대화 기록은 브라우저의 localStorage에 저장합니다.
 
