@@ -116,3 +116,6 @@ Edge 시나리오는 모의 Claude 응답으로 후속 요청, 변경안 승인,
 | 네이버 지역 검색 · Directions 5 | 지역 검색으로 출발지와 도착지의 좌표를 찾고, 자동차 경로 API에서 거리와 예상 소요시간을 받아옵니다. | [지역 검색](https://api.ncloud-docs.com/docs/naver-api-hub-search-local) · [Directions 5](https://api.ncloud-docs.com/docs/application-maps-directions5) |
 | Mermaid | GitHub README 안에 시스템 구성도를 그립니다. | [Mermaid](https://mermaid.js.org/) |
 | WikiCredit의 *Content Persistence Project* 구성도 | 시스템 경계와 외부 API를 구분해 그리는 방식을 참고했습니다. 구성요소와 연결 관계는 PlanRescue 코드에 맞춰 작성했습니다. | [Wikimedia Meta-Wiki · System components](https://meta.wikimedia.org/wiki/Research:WikiCredit#System_components) |
+
+
+https://title-vacation-andy-snap.trycloudflare.com
